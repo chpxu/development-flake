@@ -43,32 +43,6 @@ rec {
     }:
     map (x: lib.optionals (conditional x) path) target;
 
-  selectFromOlderPkgs =
-    {
-      lib,
-      pkgs,
-      pkgsOlder,
-      packageName,
-      versionCriterion,
-      versionConfig,
-    }:
-    if lib.versionAtLeast versionConfig versionCriterion then
-      pkgs."${packageName}${toString versionConfig}"
-    else
-      pkgsOlder."${packageName}${versionConfig}";
-  selectFromOlderPkgsInt =
-    {
-      pkgs,
-      pkgsOlder,
-      packageName,
-      versionCriterion,
-      versionConfig,
-    }:
-    if versionConfig < versionCriterion then
-      pkgsOlder."${packageName}${toString versionConfig}"
-    else
-      pkgs."${packageName}${toString versionConfig}";
-
   listSubdirectories =
     {
       dir,

@@ -6,7 +6,6 @@ in
   perSystem =
     {
       pkgs,
-      pkgsOlder,
       config,
       helper,
       ...
@@ -64,36 +63,26 @@ in
       };
 
       config = lib.mkIf cfg.enable {
-        devshells.fortran =
-          _:
-          let
-            selectGCC = helper.selectFromOlderPkgsInt {
-              inherit pkgs pkgsOlder;
-              packageName = "gfortran";
-              versionCriterion = 13;
-              versionConfig = cfg.gfortran.version;
-            };
-          in
-          {
-            devshell = {
-              name = "fortran";
-            };
-            packages =
-              with pkgs;
-              [
-                fortran-fpm
-                fortls
-              ]
-              ++ [
-                cfg.debugger
-                selectGCC
-              ]
-              # We add a python environment
-              ++ lib.optionals cfg.fprettify.enable [
-                cfg.fprettify.package
-                # (pkgs."python${config.languages.python.version}".withPackages (_: finalPythonPackages))
-              ];
+        devshells.fortran = {
+          devshell = {
+            name = "fortran";
           };
+          packages =
+            with pkgs;
+            [
+              fortran-fpm
+              fortls
+            ]
+            ++ [
+              cfg.debugger
+              "gfortran${toString cfg.gfortran.version}"
+            ]
+            # We add a python environment
+            ++ lib.optionals cfg.fprettify.enable [
+              cfg.fprettify.package
+              # (pkgs."python${config.languages.python.version}".withPackages (_: finalPythonPackages))
+            ];
+        };
       };
     };
 }

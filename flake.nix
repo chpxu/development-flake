@@ -2,7 +2,6 @@
   description = "Opinionated Flake for Fortran/Python/C/C++/JS Development";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs2505.url = "github:NixOS/nixpkgs/2b0d2b456e4e8452cf1c16d00118d145f31160f9"; # to use for older packages
     flake-parts.url = "github:hercules-ci/flake-parts/";
     devshell.url = "github:numtide/devshell/";
     import-tree.url = "github:denful/import-tree/";
@@ -11,7 +10,6 @@
   };
   outputs =
     {
-      nixpkgs2505,
       flake-parts,
       import-tree,
       ...
@@ -41,7 +39,6 @@
         perSystem =
           {
             config,
-
             pkgs,
             lib,
             system,
@@ -52,10 +49,6 @@
           in
           {
             _module.args = {
-              pkgsOlder = import nixpkgs2505 {
-                inherit system;
-                config = { };
-              };
               helper = import ./nix/helpers;
               pkgs = import inputs.nixpkgs {
                 inherit system;
