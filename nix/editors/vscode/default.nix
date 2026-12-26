@@ -9,7 +9,7 @@ in
       cfg = config.languages;
       cfgcode = config.editors.vscode;
       getEnabledLanguages = builtins.concatMap (
-        lang: lib.optional cfg.${lang}.enable ./languages/${lang}.nix
+        lang: lib.optional (cfg.${lang}.enable or false) ./languages/${lang}.nix
       ) (builtins.attrNames cfg); # get array of file paths for activated environments
       genSettings = map (file: (import file { inherit pkgs config lib; }).settings) getEnabledLanguages; # list of attrset
       genExtensions = map (
