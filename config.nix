@@ -12,11 +12,6 @@
         scipy
         matplotlib
       ];
-      extraPythonPackages = with pkgs.python314Packages; [
-        numpy
-        scipy
-        matplotlib
-      ];
       uv.enable = true;
     };
     cpp = {
@@ -25,15 +20,13 @@
       gcc.version = 15;
       cmake.enable = true;
       includes = with pkgs; [
-        json_c
         curl
       ];
       libraries = with pkgs; [
-        json_c
         curl
-        libidn2
-        zlib
       ];
     };
+    js.enable = true;
+    fortran.enable = true;
   };
 }
