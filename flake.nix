@@ -41,7 +41,9 @@
         perSystem =
           {
             config,
+
             pkgs,
+            lib,
             system,
             ...
           }:
@@ -143,6 +145,8 @@
               ]
               ++ config.pre-commit.settings.enabledPackages;
             };
+            checks = lib.mapAttrs' (name: shell: lib.nameValuePair "CHECK-${name}" shell) config.devShells;
+
             pre-commit.settings.hooks = {
               nixfmt.enable = true;
               flake-checker = {
