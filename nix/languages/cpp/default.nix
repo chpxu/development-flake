@@ -9,7 +9,6 @@ in
   perSystem =
     {
       pkgs,
-      pkgsOlder,
       config,
       helper,
       ...
@@ -20,14 +19,8 @@ in
       cfg = config.languages.cpp;
       addLibraries = lib.length cfg.libraries > 0;
       addIncludes = lib.length cfg.includes > 0;
-      minUnstableGCC = 13;
-      minUnstableLLVM = 18;
-      minGCC = 9;
-      minLLVM = 12;
-      # maxGCC = builtins.head (builtins.splitVersion pkgs.gcc.version);
-      # maxLLVM = builtins.head (builtins.splitVersion pkgs.clang.version);
-      maxGCC = 15;
-      maxLLVM = 20;
+      maxGCC = builtins.head (builtins.splitVersion pkgs.gcc.version);
+      maxLLVM = builtins.head (builtins.splitVersion pkgs.clang.version);
     in
     {
       options.languages.cpp = {
@@ -58,7 +51,8 @@ in
               version = lib.mkOption {
                 # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
                 # NixOS 25.05 is the last version to support GCC 9 - 12. This is included in this flake for backwards compat.
-                type = t.ints.between minGCC maxGCC;
+
+                type = t.enum (lib.filter (helper.isAvailable pkgs "gcc") (lib.range 13 30));
                 default = maxGCC;
                 description = "The GCC version to use. Defaults to GCC ${toString maxGCC}. NixOS 25.05 is the last version to support GCC 9 through to 12.";
               };
@@ -78,7 +72,7 @@ in
               version = lib.mkOption {
                 # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
                 # NixOS 25.05 is the last version to support LLVM 12 - 17. This is included in this flake for backwards compat.
-                type = t.ints.between minLLVM maxLLVM;
+                type = t.enum (lib.filter (helper.isAvailable pkgs "llvm_") (lib.range 19 30));
                 default = maxLLVM;
                 description = "The LLVM version to use. Defaults to LLVM ${toString maxLLVM}. NixOS 25.05 is the last version to support LLVM 12 through to 17.";
               };
@@ -158,27 +152,12 @@ in
       };
       config = lib.mkIf cfg.enable {
         devshells.cpp =
-          _:
           let
-            selectGCC = helper.selectFromOlderPkgsInt {
-              inherit pkgs pkgsOlder;
-              packageName = "gcc";
-              versionCriterion = minUnstableGCC;
-              versionConfig = cfg.gcc.version;
-            };
-            llvmPackages = helper.selectFromOlderPkgsInt {
-              inherit pkgs pkgsOlder;
-              packageName = "llvmPackages_";
-              versionCriterion = minUnstableLLVM;
-              versionConfig = cfg.llvm.version;
-            };
-            selectClang = helper.selectFromOlderPkgsInt {
-              inherit pkgs pkgsOlder;
-              packageName = "clang_";
-              versionCriterion = minUnstableLLVM;
-              versionConfig = cfg.llvm.version;
-            };
-            compiler = if cfg.compiler == "clang" then selectClang else selectGCC;
+            compiler =
+              if cfg.compiler == "clang" then
+                pkgs."llvm_${toString cfg.llvm.version}"
+              else
+                pkgs."gcc${toString cfg.gcc.version}";
           in
           {
             name = "C_C++_" + cfg.compiler;
@@ -193,7 +172,7 @@ in
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
             ++ lib.optionals cfg.cmake.enable [ pkgs.cmake ]
             ++ lib.optionals (cfg.compiler == "clang") (
-              with llvmPackages;
+              with pkgs.llvmPackages;
               [
                 clangUseLLVM
                 bintools

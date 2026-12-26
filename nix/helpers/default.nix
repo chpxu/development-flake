@@ -83,4 +83,11 @@ rec {
       && builtins.substring 0 1 name != "_"
       && !(builtins.elem name exclude)
     ) (builtins.attrNames entries);
+
+  isAvailable =
+    pkgs: prefix: v:
+    (builtins.tryEval
+      (pkgs."${prefix}${toString v}" or (throw "Unavailable ${prefix}_${toString v}")).drvPath
+    ).success;
+
 }

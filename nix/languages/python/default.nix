@@ -10,6 +10,7 @@ in
     {
       pkgs,
       config,
+      helper,
       ...
     }:
     let
@@ -23,16 +24,10 @@ in
           description = "Enable python in the environment.";
         };
         version = lib.mkOption {
-          type = t.enum [
-            "310"
-            "311"
-            "312"
-            "313"
-            "314"
-            "315"
-          ]; # Currently supported by NixOS 26.05
-          default = "312";
-          description = "The python version to use in the project, e.g \"310\" corresponds to Python 3.10.";
+
+          type = t.enum (lib.filter (helper.isAvailable pkgs "python") (map toString (lib.range 310 316)));
+          default = "314";
+          description = "The python version to use in the project, e.g \"314\" corresponds to Python 3.14.";
         };
         env = lib.mkOption {
           type = t.listOf t.attrs;
