@@ -17,6 +17,7 @@
         scipy
         matplotlib
       ];
+      uv.enable = true;
     };
     cpp = {
       enable = true;
