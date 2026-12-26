@@ -7,9 +7,15 @@ let
 in
 {
   perSystem =
-    { pkgs, config, ... }:
+    {
+      pkgs,
+      config,
+      helper,
+      ...
+    }:
     let
       cfg = config.languages.js;
+      availNodeVersions = lib.filter (helper.isAvailable pkgs "nodejs_") (lib.range 22 30);
     in
     {
       options.languages.js = {
@@ -24,12 +30,8 @@ in
           default = false;
         };
         nodeVersion = lib.mkOption {
-          type = t.enum [
-            20
-            22
-            24
-          ]; # Current available versions in NixOS 25.05 and later.
-          default = 20;
+          type = t.enum availNodeVersions;
+          default = 26;
         };
         nodePackages = lib.mkOption {
           # I would discourage installing from nixpkgs due to lack of packages
