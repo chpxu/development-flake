@@ -1,0 +1,45 @@
+name: update-flake-lock
+on:
+  workflow_dispatch: 
+  schedule:
+    - cron: '0 0 * * SAT' # runs weekly on Saturdays at midnight UTC
+
+permissions:
+  contents: write 
+
+concurrency:
+  group: update-flake-lock
+
+jobs:
+  lockfile:
+    if: github.repository == 'chpxu/development-flake'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Determinate Nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Update flake.lock
+        id: update
+        run: |
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "flake.lock is already up to date"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check flake
+        if: steps.update.outputs.changed == 'true'
+        run: nix flake check --print-build-logs
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "flake.lock: update" -- flake.lock
+          git push
