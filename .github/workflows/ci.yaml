@@ -1,8 +1,9 @@
 name: "Check devflake"
-
+permissions:
+  contents: read
 on:
-  pull_request:
-  push:
+  pull_request: 
+  push: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,14 +16,11 @@ jobs:
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: cachix/install-nix-action@v31
     - uses: cachix/cachix-action@v16
       with:
         name: pre-commit-hooks
-    - name: Format flake
-      working-directory: ./
-      run: nix fmt
     - name: Check flake
       working-directory: ./
       run: nix flake check -L --show-trace --no-write-lock-file
