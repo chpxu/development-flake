@@ -16,6 +16,7 @@ in
     let
       cfg = config.languages.js;
       availNodeVersions = lib.filter (helper.isAvailable pkgs "nodejs_") (lib.range 22 30);
+
     in
     {
       options.languages.js = {
@@ -31,9 +32,9 @@ in
         };
         nodeVersion = lib.mkOption {
           type = t.enum availNodeVersions;
-          default = 26;
+          default = 24;
         };
-        nodePackages = lib.mkOption {
+        extraNodePackages = lib.mkOption {
           # I would discourage installing from nixpkgs due to lack of packages
           # and they are often out of date.
           # I personally just use the package manager, a node version and let yarn do the rest.
@@ -44,18 +45,18 @@ in
         corepack = lib.mkOption {
           default = {
             enable = false;
-            version = cfg.nodeVersion;
           };
           type = t.submodule {
             options = {
               enable = lib.mkOption {
                 type = t.bool;
-                default = false; # This is Yarn 4+
+                default = false;
                 description = "Node.js Corepack is consists of wrappers for npm, pnpm and Yarn.";
               };
-              version = lib.mkOption {
-                inherit (cfg.nodeVersion) type; # Current available versions in NixOS 25.05 and later.
-                default = cfg.nodeVersion;
+              package = lib.mkOption {
+                type = t.package;
+                default = pkgs.corepack;
+                description = "The corepack package to use.";
               };
             };
           };
@@ -77,46 +78,33 @@ in
             motd = "";
           };
           packages =
-            # If we have asdf and no corepack, we disallow installing  nodejs from nixpkgs and allow installing package manager
-            # If we have no asdf and yes corepack, do allow installing node from nixpkgs but disallow installing package manager from nixpkgs
-            # If we have (no asdf) and (no corepack), install both node and package manager
-            lib.optionals (cfg.asdf && !cfg.corepack.enable) (
-              builtins.concatLists [
-                [
-                  pkgs.asdf-vm
+            cfg.extraNodePackages
+            ++ [ (if cfg.asdf then pkgs.asdf-vm else pkgs."nodejs_${toString cfg.nodeVersion}") ]
+            # corepack provides yarn/pnpm itself; otherwise install packageManager
+            ++ [
+              (
+                if cfg.corepack.enable then
+                  lib.hiPrio cfg.corepack.package # Node < 25 also ships bin/corepack
+                else
                   cfg.packageManager
-                ]
-                cfg.nodePackages
-              ]
-            )
-            ++ lib.optionals (!cfg.asdf && cfg.corepack.enable) [
-              pkgs."corepack_${toString cfg.corepack.version}"
-            ]
-            ++ lib.optionals (!cfg.asdf && !cfg.corepack.enable) (
-              builtins.concatLists [
-                [
-                  pkgs."nodejs_${toString cfg.nodeVersion}"
-                  cfg.packageManager
-                ]
-                cfg.nodePackages
-              ]
-            );
+              )
+            ];
           env =
             lib.optionals cfg.asdf [
               {
                 # https://asdf-vm.com/guide/getting-started.html
                 name = "ASDF_DATA_DIR";
-                value = "$PRJ_ROOT/.asdf"; # Normally set to "$HOME/.asdf", but to avoid conflicts it is probably safer to put it in project directory. NOT $DEVSHELL_DIR as that is read-only
+                eval = "$PRJ_ROOT/.asdf"; # Normally set to "$HOME/.asdf", but to avoid conflicts it is probably safer to put it in project directory. NOT $DEVSHELL_DIR as that is read-only
               }
               {
                 name = "PATH";
-                value = "\${ASDF_DATA_DIR:-$PRJ_ROOT/.asdf}/shims:$PATH";
+                prefix = "$PRJ_ROOT/.asdf/shims";
               }
             ]
             ++ lib.optionals cfg.corepack.enable [
               {
                 name = "COREPACK_HOME";
-                value = "$PRJ_ROOT/.cache/node/corepack";
+                eval = "$PRJ_ROOT/.cache/node/corepack";
               }
             ]
             ++ cfg.env;
