@@ -7,7 +7,7 @@
 let
   cfg = config.languages.cpp;
   llvmCompiler = lib.getExe pkgs."llvmPackages_${toString cfg.llvm.version}".clangUseLLVM;
-  gccCompiler = lib.getExe pkgs."gcc${cfg.gcc.version}";
+  gccCompiler = lib.getExe pkgs."gcc${toString cfg.gcc.version}";
 in
 {
   settings = {

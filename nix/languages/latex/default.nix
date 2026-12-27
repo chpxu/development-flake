@@ -10,12 +10,12 @@ in
   perSystem =
     { pkgs, config, ... }:
     let
-      cfg = config.languages.tex;
+      cfg = config.languages.latex;
     in
     {
-      options.languages.tex = {
+      options.languages.latex = {
         enable = lib.mkOption {
-          description = "Whether to enable (La)TeX support in the environment";
+          description = "Whether to enable (La)Tex support in the environment";
           default = false;
           type = t.bool;
         };
@@ -49,7 +49,7 @@ in
         };
       };
       config = lib.mkIf cfg.enable {
-        devshells.tex =
+        devshells.latex =
           _:
           let
             texEnvironment = cfg.environment or pkgs.texliveBasic;

@@ -1,6 +1,6 @@
 { config, ... }:
 let
-  cfg = config.languages.tex;
+  cfg = config.languages.latex;
 in
 {
   settings = {
