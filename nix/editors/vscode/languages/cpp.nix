@@ -22,8 +22,8 @@ in
       "ms-vscode.cpptools"
       "franneck94.c-cpp-runner"
     ]
-    ++ lib.optional cfg.cmake.enable [ "ms-vscode.cmake-tools" ]
-    ++ lib.optional cfg.meson.enable [ "mesonbuild.mesonbuild" ]
-    ++ lib.optional cfg.gnumake.enable [ "ms-vscode.makefile-tools" ];
+    ++ lib.optionals cfg.cmake.enable [ "ms-vscode.cmake-tools" ]
+    ++ lib.optionals cfg.meson.enable [ "mesonbuild.mesonbuild" ]
+    ++ lib.optionals cfg.gnumake.enable [ "ms-vscode.makefile-tools" ];
   };
 }
