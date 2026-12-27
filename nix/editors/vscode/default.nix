@@ -16,7 +16,7 @@ in
         file: (import file { inherit pkgs config lib; }).extensions
       ) getEnabledLanguages; # list of attrset
       settingsToJSON = builtins.toJSON (lib.mergeAttrsList genSettings); # form one giant setting attrset
-      extensionsToJSON = builtins.toJSON (lib.mergeAttrsList genExtensions);
+      extensionsToJSON = builtins.toJSON (lib.concatMap (e: e.recommendations) genExtensions);
       #  = ;
       settingsScript = pkgs.writeShellScriptBin "settings.sh" ''
         #!/bin/bash 
