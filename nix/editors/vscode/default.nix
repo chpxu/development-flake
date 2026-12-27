@@ -25,13 +25,13 @@ in
           mkdir -p "./.vscode"
         fi
 
-        cat << EOF > .vscode/settings.json
+        cat << 'EOF' > .vscode/settings.json
         ${if cfgcode.enableSettings then (toString settingsToJSON) else "{}"}
         EOF
 
         echo "VSCode settings have been successfully written"
 
-        cat << EOF > .vscode/extensions.json
+        cat << 'EOF' > .vscode/extensions.json
         ${if cfgcode.enableExtensions then (toString extensionsToJSON) else "{ \"recommendations\" : []}"}
         EOF
         echo "VSCode extensions.json have been successfully written"
