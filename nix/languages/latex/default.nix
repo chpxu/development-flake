@@ -34,7 +34,7 @@ in
               };
 
               package = lib.mkOption {
-                type = t.nullOr t.package;
+                type = t.package;
                 description = "Which LTeX package to install. Prefer LTeX+.";
                 default = pkgs.ltex-ls-plus;
               };
@@ -52,7 +52,7 @@ in
         devshells.tex =
           _:
           let
-            texEnvironment = cfg.environment or pkgs.texliveMedium;
+            texEnvironment = cfg.environment or pkgs.texliveBasic;
             ltexDefault = cfg.ltex.package or pkgs.ltex-ls-plus;
           in
           {
@@ -67,15 +67,15 @@ in
             env = [
               {
                 name = "TEXMFHOME";
-                value = "$DEVSHELL_DIR/.cache";
+                eval = "$PRJ_ROOT/.cache";
               }
               {
                 name = "TEXMFVAR";
-                value = "$DEVSHELL_DIR/.cache/texmf-var";
+                eval = "$PRJ_ROOT/.cache/texmf-var";
               }
               {
                 name = "TEXMFCACHE";
-                value = "$DEVSHELL_DIR/.cache/texmf-cache";
+                eval = "$PRJ_ROOT/.cache/texmf-cache";
               } # for Nix-built LaTeX projects, this is what is expected, see https://github.com/chpxu/reproducible-latex-template/blob/main/flake.nix
 
             ]
