@@ -19,8 +19,10 @@ in
       cfg = config.languages.cpp;
       addLibraries = lib.length cfg.libraries > 0;
       addIncludes = lib.length cfg.includes > 0;
-      maxGCC = builtins.head (builtins.splitVersion pkgs.gcc.version);
-      maxLLVM = builtins.head (builtins.splitVersion pkgs.clang.version);
+      maxGCC = lib.toInt (lib.versions.major pkgs.gcc.version);
+      maxLLVM = lib.toInt (lib.versions.major pkgs.clang.version);
+      useClang = cfg.compiler == "clang";
+      llvmPkgs = pkgs."llvmPackages_${toString cfg.llvm.version}";
     in
     {
       options.languages.cpp = {
@@ -43,11 +45,6 @@ in
           description = "Produces a gcc backend (i.e. nothing is done really).";
           type = t.submodule {
             options = {
-              enable = lib.mkOption {
-                type = t.bool;
-                default = lib.mkDefault (cfg.compiler == "gcc");
-
-              };
               version = lib.mkOption {
                 # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
                 # NixOS 25.05 is the last version to support GCC 9 - 12. This is included in this flake for backwards compat.
@@ -65,13 +62,7 @@ in
           description = "Produces a LLVM-compiled clang backend.";
           type = t.submodule {
             options = {
-              enable = lib.mkOption {
-                type = t.bool;
-                default = !cfg.gcc.enable;
-              };
               version = lib.mkOption {
-                # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
-                # NixOS 25.05 is the last version to support LLVM 12 - 17. This is included in this flake for backwards compat.
                 type = t.enum (lib.filter (helper.isAvailable pkgs "llvm_") (lib.range 19 30));
                 default = maxLLVM;
                 description = "The LLVM version to use. Defaults to LLVM ${toString maxLLVM}. NixOS 25.05 is the last version to support LLVM 12 through to 17.";
@@ -87,20 +78,12 @@ in
         };
         cmake = lib.mkOption {
           default = {
-            enable = lib.mkDefault cfg.gnumake.enable;
+            enable = cfg.gnumake.enable;
             cmakeVersion = lib.mkDefault 4;
           };
           type = t.submodule {
             options = {
               enable = lib.mkEnableOption "Adds CMake to the environment.";
-
-              cmakeVersion = lib.mkOption {
-                type = t.enum [
-                  3
-                  4
-                ];
-                description = "The CMake version to use, either 3 or 4. Defaults to 4 (corresponds to CMake 4.x on NixOS Unstable). 3 corresponds to 3.31.2 on NixOS 25.05.";
-              };
             };
           };
         };
@@ -110,7 +93,7 @@ in
               enable = lib.mkEnableOption "Install the ninja backend.";
               withCmake = lib.mkOption {
                 type = t.bool;
-                default = lib.mkDefault cfg.cmake.enable;
+                default = cfg.cmake.enable && cfg.ninja.enable;
                 description = "Force CMake to use Ninja via CMAKE_GENERATOR.";
               };
             };
@@ -120,23 +103,15 @@ in
             enable = lib.mkDefault false;
           };
         };
-        meson.enable = lib.mkEnableOption "Install the meson backend.";
+        meson.enable = lib.mkEnableOption "Install the meson build system (also installs ninja).";
         gnumake = lib.mkOption {
           type = t.submodule {
             options = {
               enable = lib.mkEnableOption "Adds GNU Make to the environment.";
-              gnumakeVersion = lib.mkOption {
-                type = t.enum [
-                  "4.2"
-                  "4.4"
-                ];
-                default = "4.4";
-                description = "The GNU Make version to use, either \"4.2\" (NixOS 25.05) or \"4.4\" (NixOS 26.05 Unstable). Defaults to \"4.4\".";
-              };
             };
           };
           default = {
-            enable = lib.mkDefault (cfg.gcc.enable or cfg.cmake.enable);
+            enable = false;
           };
         };
         libraries = lib.mkOption {
@@ -153,11 +128,7 @@ in
       config = lib.mkIf cfg.enable {
         devshells.cpp =
           let
-            compiler =
-              if cfg.compiler == "clang" then
-                pkgs."llvm_${toString cfg.llvm.version}"
-              else
-                pkgs."gcc${toString cfg.gcc.version}";
+            compiler = if useClang then llvmPkgs.clangUseLLVM else pkgs."gcc${toString cfg.gcc.version}";
           in
           {
             name = "C_C++_" + cfg.compiler;
@@ -166,20 +137,20 @@ in
               pkgs.pkg-config
             ]
             ++ (lib.optionals addLibraries (map lib.getLib cfg.libraries))
-            ++ (lib.optionals addIncludes (map lib.getDev cfg.libraries))
-            ++ lib.optionals cfg.ninja.enable [ pkgs.ninja ]
+            ++ (lib.optionals addIncludes (map lib.getDev cfg.includes))
+            ++ lib.optionals (cfg.ninja.enable || cfg.meson.enable) [ pkgs.ninja ]
             ++ lib.optionals cfg.meson.enable [ pkgs.meson ]
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
             ++ lib.optionals cfg.cmake.enable [ pkgs.cmake ]
-            ++ lib.optionals (cfg.compiler == "clang") (
-              with pkgs.llvmPackages;
+            ++ lib.optionals useClang (
+              with llvmPkgs;
               [
-                clangUseLLVM
                 bintools
+                lld
                 lldb
               ]
             )
-            ++ lib.optionals cfg.gcc.enable (
+            ++ lib.optionals (!useClang) (
               with pkgs;
               [
                 valgrind
@@ -190,11 +161,11 @@ in
             env = [
               {
                 name = "CC";
-                value = if cfg.llvm.enable then "clang" else "gcc";
+                value = if useClang then "clang" else "gcc";
               }
               {
                 name = "CXX";
-                value = if cfg.llvm.enable then "clang++" else "g++";
+                value = if useClang then "clang++" else "g++";
               }
             ]
             ++ (lib.optionals addLibraries [
@@ -208,7 +179,7 @@ in
               }
               {
                 name = "LIBRARY_PATH";
-                eval = "-L$DEVSHELL_DIR/lib";
+                prefix = "$DEVSHELL_DIR/lib";
               }
             ])
             ++ (lib.optionals addIncludes [
@@ -217,8 +188,20 @@ in
                 prefix = "$DEVSHELL_DIR/include";
               }
               {
+                name = "CPLUS_INCLUDE_PATH";
+                prefix = "$DEVSHELL_DIR/include";
+              }
+
+              {
                 name = "PKG_CONFIG_PATH";
                 prefix = "${pkgs.zlib.dev}/share/pkgconfig:$DEVSHELL_DIR/lib/pkgconfig";
+              }
+            ])
+            #https://cmake.org/cmake/help/latest/variable/CMAKE_GENERATOR.html
+            ++ (lib.optionals (cfg.ninja.enable && cfg.cmake.enable && cfg.ninja.withCmake) [
+              {
+                name = "CMAKE_GENERATOR";
+                value = "Ninja";
               }
             ])
             ++ cfg.env;
