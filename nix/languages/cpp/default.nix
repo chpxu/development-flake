@@ -84,14 +84,6 @@ in
           type = t.submodule {
             options = {
               enable = lib.mkEnableOption "Adds CMake to the environment.";
-
-              cmakeVersion = lib.mkOption {
-                type = t.enum [
-                  3
-                  4
-                ];
-                description = "The CMake version to use, either 3 or 4. Defaults to 4 (corresponds to CMake 4.x on NixOS Unstable). 3 corresponds to 3.31.2 on NixOS 25.05.";
-              };
             };
           };
         };
@@ -116,14 +108,6 @@ in
           type = t.submodule {
             options = {
               enable = lib.mkEnableOption "Adds GNU Make to the environment.";
-              gnumakeVersion = lib.mkOption {
-                type = t.enum [
-                  "4.2"
-                  "4.4"
-                ];
-                default = "4.4";
-                description = "The GNU Make version to use, either \"4.2\" (NixOS 25.05) or \"4.4\" (NixOS 26.05 Unstable). Defaults to \"4.4\".";
-              };
             };
           };
           default = {
