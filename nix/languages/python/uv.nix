@@ -6,7 +6,7 @@
   ...
 }:
 {
-  packages = [ pkgs.uv ] ++ (lib.optional config.languages.python.uv.ruff pkgs.ruff);
+  packages = [ pkgs.uv ] ++ (lib.optional config.languages.python.ruff pkgs.ruff);
   env = [
     # https://wiki.nixos.org/wiki/Python#using_uv
     {

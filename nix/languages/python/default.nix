@@ -50,10 +50,15 @@ in
                 default = true;
                 description = "Whether to add mypy to the environment.";
               };
-              pylance = lib.mkOption {
+              basedpyright = lib.mkOption {
                 type = t.bool;
                 default = false;
-                description = "Whether to add the Pylance language server to VSCode.";
+                description = "Whether to add the basedpyright language server to the environment.";
+              };
+              ruff = lib.mkOption {
+                description = "Install the ruff linter/formatter, also by the uv developers";
+                type = t.bool;
+                default = false;
               };
             };
           };
@@ -69,11 +74,7 @@ in
                 default = false;
                 description = "Enable managing python projects with uv instead of nixpkgs";
               };
-              ruff = lib.mkOption {
-                description = "Install the ruff linter, also by the uv developers";
-                type = t.bool;
-                default = false;
-              };
+
             };
           };
         };

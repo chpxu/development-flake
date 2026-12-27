@@ -7,13 +7,13 @@
     python = {
       enable = true;
       version = "314";
-      nixPackages = with pkgs.python314Packages; [
+      extraPythonPackages = with pkgs.python314Packages; [
         numpy
         scipy
         matplotlib
       ];
-      uv.enable = true;
-      uv.ruff = true;
+      uv.enable = false;
+      tools.ruff = true;
     };
     cpp = {
       enable = true;
