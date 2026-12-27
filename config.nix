@@ -13,6 +13,7 @@
         matplotlib
       ];
       uv.enable = true;
+      uv.ruff = true;
     };
     cpp = {
       enable = true;
