@@ -67,11 +67,9 @@ in
             options = {
               enable = lib.mkOption {
                 type = t.bool;
-                default = !cfg.gcc.enable;
+                default = false;
               };
               version = lib.mkOption {
-                # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
-                # NixOS 25.05 is the last version to support LLVM 12 - 17. This is included in this flake for backwards compat.
                 type = t.enum (lib.filter (helper.isAvailable pkgs "llvm_") (lib.range 19 30));
                 default = maxLLVM;
                 description = "The LLVM version to use. Defaults to LLVM ${toString maxLLVM}. NixOS 25.05 is the last version to support LLVM 12 through to 17.";
@@ -87,7 +85,7 @@ in
         };
         cmake = lib.mkOption {
           default = {
-            enable = lib.mkDefault cfg.gnumake.enable;
+            enable = cfg.gnumake.enable;
             cmakeVersion = lib.mkDefault 4;
           };
           type = t.submodule {
@@ -155,7 +153,7 @@ in
           let
             compiler =
               if cfg.compiler == "clang" then
-                pkgs."llvmPackages_${toString cfg.llvm.version}".clang
+                pkgs."llvmPackages_${toString cfg.llvm.version}".clangUseLLVM
               else
                 pkgs."gcc${toString cfg.gcc.version}";
           in
@@ -174,7 +172,6 @@ in
             ++ lib.optionals (cfg.compiler == "clang") (
               with pkgs."llvmPackages_${toString cfg.llvm.version}";
               [
-                clangUseLLVM
                 bintools
                 lld
                 lldb
@@ -209,7 +206,7 @@ in
               }
               {
                 name = "LIBRARY_PATH";
-                eval = "-L$DEVSHELL_DIR/lib";
+                prefix = "$DEVSHELL_DIR/lib";
               }
             ])
             ++ (lib.optionals addIncludes [
@@ -217,6 +214,11 @@ in
                 name = "C_INCLUDE_PATH";
                 prefix = "$DEVSHELL_DIR/include";
               }
+              {
+                name = "CPLUS_INCLUDE_PATH";
+                prefix = "$DEVSHELL_DIR/include";
+              }
+
               {
                 name = "PKG_CONFIG_PATH";
                 prefix = "${pkgs.zlib.dev}/share/pkgconfig:$DEVSHELL_DIR/lib/pkgconfig";
