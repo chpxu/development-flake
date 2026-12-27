@@ -45,7 +45,6 @@ in
         corepack = lib.mkOption {
           default = {
             enable = false;
-            version = cfg.nodeVersion;
           };
           type = t.submodule {
             options = {
