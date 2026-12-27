@@ -142,7 +142,6 @@ in
               with llvmPkgs;
               [
                 bintools
-                lld
                 lldb
               ]
               ++ cfg.llvm.packages
