@@ -32,7 +32,7 @@ in
         echo "VSCode settings have been successfully written"
 
         cat << EOF > .vscode/extensions.json
-        ${if cfgcode.enableExtensions then (toString extensionsToJSON) else "{ \"recommendations\" = []}"}
+        ${if cfgcode.enableExtensions then (toString extensionsToJSON) else "{ \"recommendations\" : []}"}
         EOF
         echo "VSCode extensions.json have been successfully written"
       '';

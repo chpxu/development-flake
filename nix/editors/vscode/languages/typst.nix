@@ -21,7 +21,9 @@ _: {
     "tinymist.renderDocs" = "enable";
     "tinymist.semanticTokens" = "enable";
     "tinymist.syntaxOnly" = "enable";
-    "editor.defaultFormatter" = "myriad-dreamin.tinymist";
+    "[typst]" = {
+      "editor.defaultFormatter" = "myriad-dreamin.tinymist";
+    };
   };
   extensions = {
     recommendations = [

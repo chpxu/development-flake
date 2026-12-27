@@ -1,16 +1,18 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   cfg = config.languages.cpp;
+  llvmCompiler = lib.getExe pkgs."llvmPackages_${toString cfg.llvm.version}".clangUseLLVM;
+  gccCompiler = lib.getExe pkgs."gcc${cfg.gcc.version}";
 in
 {
   settings = {
     "C_Cpp.default.cppStandard" = "c++17";
-    "C_Cpp.default.compilerPath" =
-      if (cfg.compiler == "clang") then "${cfg.compiler}/bin/clang" else "${cfg.compiler}/bin/gcc";
+    "C_Cpp.default.compilerPath" = if (cfg.compiler == "clang") then llvmCompiler else gccCompiler;
     "C_Cpp.default.cStandard" = "c23";
     "C_Cpp.default.intelliSenseMode" =
       if (cfg.compiler == "clang") then "linux-clang-x64" else "linux-gcc-x64";
