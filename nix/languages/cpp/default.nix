@@ -21,6 +21,8 @@ in
       addIncludes = lib.length cfg.includes > 0;
       maxGCC = lib.toInt (lib.versions.major pkgs.gcc.version);
       maxLLVM = lib.toInt (lib.versions.major pkgs.clang.version);
+      useClang = cfg.compiler == "clang";
+      llvmPkgs = pkgs."llvmPackages_${toString cfg.llvm.version}";
     in
     {
       options.languages.cpp = {
@@ -43,11 +45,6 @@ in
           description = "Produces a gcc backend (i.e. nothing is done really).";
           type = t.submodule {
             options = {
-              enable = lib.mkOption {
-                type = t.bool;
-                default = cfg.compiler == "gcc";
-
-              };
               version = lib.mkOption {
                 # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
                 # NixOS 25.05 is the last version to support GCC 9 - 12. This is included in this flake for backwards compat.
@@ -65,10 +62,6 @@ in
           description = "Produces a LLVM-compiled clang backend.";
           type = t.submodule {
             options = {
-              enable = lib.mkOption {
-                type = t.bool;
-                default = false;
-              };
               version = lib.mkOption {
                 type = t.enum (lib.filter (helper.isAvailable pkgs "llvm_") (lib.range 19 30));
                 default = maxLLVM;
@@ -134,7 +127,7 @@ in
             };
           };
           default = {
-            enable = lib.mkDefault (cfg.gcc.enable or cfg.cmake.enable);
+            enable = false;
           };
         };
         libraries = lib.mkOption {
@@ -151,11 +144,7 @@ in
       config = lib.mkIf cfg.enable {
         devshells.cpp =
           let
-            compiler =
-              if cfg.compiler == "clang" then
-                pkgs."llvmPackages_${toString cfg.llvm.version}".clangUseLLVM
-              else
-                pkgs."gcc${toString cfg.gcc.version}";
+            compiler = if useClang then llvmPkgs.clangUseLLVM else pkgs."gcc${toString cfg.gcc.version}";
           in
           {
             name = "C_C++_" + cfg.compiler;
@@ -169,15 +158,15 @@ in
             ++ lib.optionals cfg.meson.enable [ pkgs.meson ]
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
             ++ lib.optionals cfg.cmake.enable [ pkgs.cmake ]
-            ++ lib.optionals (cfg.compiler == "clang") (
-              with pkgs."llvmPackages_${toString cfg.llvm.version}";
+            ++ lib.optionals useClang (
+              with llvmPkgs;
               [
                 bintools
                 lld
                 lldb
               ]
             )
-            ++ lib.optionals cfg.gcc.enable (
+            ++ lib.optionals (!useClang) (
               with pkgs;
               [
                 valgrind
@@ -188,11 +177,11 @@ in
             env = [
               {
                 name = "CC";
-                value = if cfg.llvm.enable then "clang" else "gcc";
+                value = if useClang then "clang" else "gcc";
               }
               {
                 name = "CXX";
-                value = if cfg.llvm.enable then "clang++" else "g++";
+                value = if useClang then "clang++" else "g++";
               }
             ]
             ++ (lib.optionals addLibraries [

@@ -17,7 +17,7 @@
     };
     cpp = {
       enable = true;
-      gcc.enable = true;
+      compiler = "gcc";
       gcc.version = 15;
       cmake.enable = true;
       includes = with pkgs; [
