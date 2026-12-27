@@ -93,7 +93,7 @@ in
               enable = lib.mkEnableOption "Install the ninja backend.";
               withCmake = lib.mkOption {
                 type = t.bool;
-                default = lib.mkDefault cfg.cmake.enable;
+                default = cfg.cmake.enable && cfg.ninja.enable;
                 description = "Force CMake to use Ninja via CMAKE_GENERATOR.";
               };
             };
@@ -103,7 +103,7 @@ in
             enable = lib.mkDefault false;
           };
         };
-        meson.enable = lib.mkEnableOption "Install the meson backend.";
+        meson.enable = lib.mkEnableOption "Install the meson build system (also installs ninja).";
         gnumake = lib.mkOption {
           type = t.submodule {
             options = {
@@ -138,7 +138,7 @@ in
             ]
             ++ (lib.optionals addLibraries (map lib.getLib cfg.libraries))
             ++ (lib.optionals addIncludes (map lib.getDev cfg.includes))
-            ++ lib.optionals cfg.ninja.enable [ pkgs.ninja ]
+            ++ lib.optionals (cfg.ninja.enable || cfg.meson.enable) [ pkgs.ninja ]
             ++ lib.optionals cfg.meson.enable [ pkgs.meson ]
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
             ++ lib.optionals cfg.cmake.enable [ pkgs.cmake ]
@@ -195,6 +195,13 @@ in
               {
                 name = "PKG_CONFIG_PATH";
                 prefix = "${pkgs.zlib.dev}/share/pkgconfig:$DEVSHELL_DIR/lib/pkgconfig";
+              }
+            ])
+            #https://cmake.org/cmake/help/latest/variable/CMAKE_GENERATOR.html
+            ++ (lib.optionals (cfg.ninja.enable && cfg.cmake.enable && cfg.ninja.withCmake) [
+              {
+                name = "CMAKE_GENERATOR";
+                value = "Ninja";
               }
             ])
             ++ cfg.env;

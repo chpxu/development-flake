@@ -24,7 +24,6 @@ in
     ]
     ++ lib.optional cfg.cmake.enable [ "ms-vscode.cmake-tools" ]
     ++ lib.optional cfg.meson.enable [ "mesonbuild.mesonbuild" ]
-    ++ lib.optional cfg.meson.enable [ "mesonbuild.mesonbuild" ]
     ++ lib.optional cfg.gnumake.enable [ "ms-vscode.makefile-tools" ];
   };
 }
