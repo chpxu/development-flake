@@ -79,7 +79,6 @@ in
         cmake = lib.mkOption {
           default = {
             enable = cfg.gnumake.enable;
-            cmakeVersion = lib.mkDefault 4;
           };
           type = t.submodule {
             options = {
