@@ -34,11 +34,6 @@ in
           default = [ ];
           description = "Additional environment variables to add.";
         };
-        nixPackages = lib.mkOption {
-          type = t.listOf t.package;
-          default = [ ];
-          description = "List of package attributes from nixpkgs.";
-        };
         extraPythonPackages = lib.mkOption {
           type = t.listOf t.package;
           default = [ ];
@@ -106,9 +101,10 @@ in
             };
             packages =
               lib.optionals cfg.uv.enable evaluateUV.packages
-              ++ lib.optionals (!cfg.uv.enable) [ (python.withPackages (_: finalPythonPackages)) ]
-              ++ cfg.nixPackages;
-            env = cfg.env ++ evaluateUV.env;
+              ++ lib.optionals (!cfg.uv.enable) [
+                (python.withPackages (_: lib.flatten finalPythonPackages ++ cfg.extraPythonPackages))
+              ];
+            env = cfg.env ++ (lib.optionals cfg.uv.enable evaluateUV.env);
           };
       };
     };

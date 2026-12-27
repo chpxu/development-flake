@@ -12,7 +12,7 @@ in
     { config, ... }:
     {
       options.languages = lib.genAttrs languages (name: {
-        extraPackages = lib.mkOption {
+        extraNixPackages = lib.mkOption {
           type = t.listOf t.package;
           default = [ ];
           example = lib.literalExpression "[ pkgs.valgrind ]";
@@ -24,7 +24,7 @@ in
         map (
           name:
           lib.mkIf (config.languages.${name}.enable or false) {
-            ${name}.packages = config.languages.${name}.extraPackages;
+            ${name}.packages = config.languages.${name}.extraNixPackages;
           }
         ) languages
       );

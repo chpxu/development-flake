@@ -46,9 +46,6 @@ in
           type = t.submodule {
             options = {
               version = lib.mkOption {
-                # You may wish to use an older nixpkgs commit (e.g. 25.05) and change these so it works with your needs
-                # NixOS 25.05 is the last version to support GCC 9 - 12. This is included in this flake for backwards compat.
-
                 type = t.enum (lib.filter (helper.isAvailable pkgs "gcc") (lib.range 13 30));
                 default = maxGCC;
                 description = "The GCC version to use. Defaults to GCC ${toString maxGCC}. NixOS 25.05 is the last version to support GCC 9 through to 12.";
@@ -63,7 +60,7 @@ in
           type = t.submodule {
             options = {
               version = lib.mkOption {
-                type = t.enum (lib.filter (helper.isAvailable pkgs "llvm_") (lib.range 19 30));
+                type = t.enum (lib.filter (helper.isAvailable pkgs "clang_") (lib.range 19 30));
                 default = maxLLVM;
                 description = "The LLVM version to use. Defaults to LLVM ${toString maxLLVM}. NixOS 25.05 is the last version to support LLVM 12 through to 17.";
               };
