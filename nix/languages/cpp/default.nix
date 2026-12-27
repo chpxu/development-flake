@@ -68,7 +68,7 @@ in
                 description = "The LLVM version to use. Defaults to LLVM ${toString maxLLVM}. NixOS 25.05 is the last version to support LLVM 12 through to 17.";
               };
               packages = lib.mkOption {
-                type = t.listOf t.packages;
+                type = t.listOf t.package;
                 default = [ ];
                 description = "Install packages of the form llvmPackages_\${cfg.llvm.version} namespace";
               };
@@ -148,6 +148,7 @@ in
                 lld
                 lldb
               ]
+              ++ cfg.llvm.packages
             )
             ++ lib.optionals (!useClang) (
               with pkgs;
