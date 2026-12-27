@@ -153,7 +153,7 @@ in
               pkgs.pkg-config
             ]
             ++ (lib.optionals addLibraries (map lib.getLib cfg.libraries))
-            ++ (lib.optionals addIncludes (map lib.getDev cfg.libraries))
+            ++ (lib.optionals addIncludes (map lib.getDev cfg.includes))
             ++ lib.optionals cfg.ninja.enable [ pkgs.ninja ]
             ++ lib.optionals cfg.meson.enable [ pkgs.meson ]
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
