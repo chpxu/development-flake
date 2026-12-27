@@ -13,7 +13,7 @@ in
     let
       cfg = config.languages.fortran;
 
-      maxGCC = builtins.head (builtins.splitVersion pkgs.gcc.version);
+      maxGCC = lib.toInt (lib.versions.major pkgs.gcc.version);
     in
     {
       options.languages.fortran = {
