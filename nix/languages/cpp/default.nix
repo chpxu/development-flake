@@ -19,8 +19,8 @@ in
       cfg = config.languages.cpp;
       addLibraries = lib.length cfg.libraries > 0;
       addIncludes = lib.length cfg.includes > 0;
-      maxGCC = builtins.head (builtins.splitVersion pkgs.gcc.version);
-      maxLLVM = builtins.head (builtins.splitVersion pkgs.clang.version);
+      maxGCC = lib.toInt (lib.versions.major pkgs.gcc.version);
+      maxLLVM = lib.toInt (lib.versions.major pkgs.clang.version);
     in
     {
       options.languages.cpp = {
@@ -45,7 +45,7 @@ in
             options = {
               enable = lib.mkOption {
                 type = t.bool;
-                default = lib.mkDefault (cfg.compiler == "gcc");
+                default = cfg.compiler == "gcc";
 
               };
               version = lib.mkOption {
@@ -155,7 +155,7 @@ in
           let
             compiler =
               if cfg.compiler == "clang" then
-                pkgs."llvm_${toString cfg.llvm.version}"
+                pkgs."llvmPackages_${toString cfg.llvm.version}".clang
               else
                 pkgs."gcc${toString cfg.gcc.version}";
           in
@@ -172,10 +172,11 @@ in
             ++ lib.optionals cfg.gnumake.enable [ pkgs.gnumake ]
             ++ lib.optionals cfg.cmake.enable [ pkgs.cmake ]
             ++ lib.optionals (cfg.compiler == "clang") (
-              with pkgs.llvmPackages;
+              with pkgs."llvmPackages_${toString cfg.llvm.version}";
               [
                 clangUseLLVM
                 bintools
+                lld
                 lldb
               ]
             )
